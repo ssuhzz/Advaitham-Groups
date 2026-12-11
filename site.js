@@ -175,3 +175,51 @@ document.addEventListener('DOMContentLoaded',function(){
   $$('a',links).forEach(function(a){a.addEventListener('click',function(){links.classList.remove('open');menuBtn.setAttribute('aria-expanded','false')})});
 });
 })();
+
+
+/* Project slider: arrows change project, hovering a project's photo cycles its photos */
+(function(){
+  var root=document.getElementById('pjs'); if(!root) return;
+  var track=root.querySelector('.pjs-track'), stage=root.querySelector('.pjs-stage');
+  var prev=root.querySelector('.pjs-prev'), next=root.querySelector('.pjs-next'), count=root.querySelector('.pjs-count');
+  var slides=[].slice.call(root.querySelectorAll('.pjs-slide')), cur=0;
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  slides.forEach(function(s){
+    s._imgs=[].slice.call(s.querySelectorAll('.pjs-photos img'));
+    s._ind=[].slice.call(s.querySelectorAll('.pjs-ind span'));
+    s._view=s.querySelector('.pjs-view'); s._i=0; s._timer=null;
+    var photos=s.querySelector('.pjs-photos');
+    photos.addEventListener('mouseenter',function(){ startCycle(s); });
+    photos.addEventListener('mouseleave',function(){ stopCycle(s); });
+    photos.addEventListener('click',function(){ showPhoto(s,s._i+1); });
+    showPhoto(s,0);
+  });
+  function showPhoto(s,k){
+    var n=s._imgs.length; s._i=((k%n)+n)%n;
+    s._imgs.forEach(function(im,idx){ im.classList.toggle('on',idx===s._i); });
+    s._ind.forEach(function(d,idx){ d.classList.toggle('on',idx===s._i); });
+    s._view.textContent=s._imgs[s._i].getAttribute('data-label')||'';
+  }
+  function startCycle(s){ if(s._timer) return; s._timer=setInterval(function(){ showPhoto(s,s._i+1); },1100); }
+  function stopCycle(s){ clearInterval(s._timer); s._timer=null; }
+  function setProject(k){
+    slides.forEach(stopCycle);
+    cur=(k+slides.length)%slides.length;
+    track.style.transform='translateX('+(-cur*100)+'%)';
+    count.textContent=String(cur+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
+  }
+  prev.addEventListener('click',function(){ setProject(cur-1); });
+  next.addEventListener('click',function(){ setProject(cur+1); });
+  stage.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'){ e.preventDefault(); setProject(cur+1); }
+    if(e.key==='ArrowLeft'){ e.preventDefault(); setProject(cur-1); }
+  });
+  var x0=null;
+  stage.addEventListener('touchstart',function(e){ x0=e.touches[0].clientX; },{passive:true});
+  stage.addEventListener('touchend',function(e){
+    if(x0===null) return; var dx=e.changedTouches[0].clientX-x0;
+    if(Math.abs(dx)>40) setProject(cur+(dx<0?1:-1)); x0=null;
+  },{passive:true});
+  setProject(0);
+  void reduce;
+})();
