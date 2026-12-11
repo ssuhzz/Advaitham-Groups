@@ -184,14 +184,17 @@ document.addEventListener('DOMContentLoaded',function(){
   var prev=root.querySelector('.pjs-prev'), next=root.querySelector('.pjs-next'), count=root.querySelector('.pjs-count');
   var slides=[].slice.call(root.querySelectorAll('.pjs-slide')), cur=0;
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var canHover=window.matchMedia&&window.matchMedia('(hover: hover)').matches;
   slides.forEach(function(s){
     s._imgs=[].slice.call(s.querySelectorAll('.pjs-photos img'));
     s._ind=[].slice.call(s.querySelectorAll('.pjs-ind span'));
     s._view=s.querySelector('.pjs-view'); s._i=0; s._timer=null;
     var photos=s.querySelector('.pjs-photos');
-    photos.addEventListener('mouseenter',function(){ startCycle(s); });
-    photos.addEventListener('mouseleave',function(){ stopCycle(s); });
+    photos.addEventListener('mouseenter',function(){ if(canHover) startCycle(s,1100); });
+    photos.addEventListener('mouseleave',function(){ if(canHover) stopCycle(s); });
     photos.addEventListener('click',function(){ showPhoto(s,s._i+1); });
+    photos.addEventListener('touchstart',function(){ if(!canHover){ stopCycle(s); clearTimeout(s._resume); } },{passive:true});
+    photos.addEventListener('touchend',function(){ if(!canHover){ s._resume=setTimeout(function(){ if(slides[cur]===s) startCycle(s,2500); },3000); } },{passive:true});
     showPhoto(s,0);
   });
   function showPhoto(s,k){
@@ -200,12 +203,13 @@ document.addEventListener('DOMContentLoaded',function(){
     s._ind.forEach(function(d,idx){ d.classList.toggle('on',idx===s._i); });
     s._view.textContent=s._imgs[s._i].getAttribute('data-label')||'';
   }
-  function startCycle(s){ if(s._timer) return; s._timer=setInterval(function(){ showPhoto(s,s._i+1); },1100); }
+  function startCycle(s,ms){ if(s._timer) return; s._timer=setInterval(function(){ showPhoto(s,s._i+1); },ms); }
   function stopCycle(s){ clearInterval(s._timer); s._timer=null; }
   function setProject(k){
     slides.forEach(stopCycle);
     cur=(k+slides.length)%slides.length;
     track.style.transform='translateX('+(-cur*100)+'%)';
+    if(!canHover) startCycle(slides[cur],2500);
     count.textContent=String(cur+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
   }
   prev.addEventListener('click',function(){ setProject(cur-1); });
@@ -221,5 +225,4 @@ document.addEventListener('DOMContentLoaded',function(){
     if(Math.abs(dx)>40) setProject(cur+(dx<0?1:-1)); x0=null;
   },{passive:true});
   setProject(0);
-  void reduce;
 })();
